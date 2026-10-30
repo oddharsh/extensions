@@ -1,5 +1,10 @@
 # Messages Changelog
 
+## [Send Message Arguments] - {PR_MERGE_DATE}
+
+- Add optional `Message` and `To` arguments to Send Message, so you can send from root search
+- Send right away when `To` matches exactly one chat or contact, and open the prefilled form otherwise
+
 ## [AI Message History and Activity] - 2026-08-31
 
 - Add stable cursor pagination, date and unread filters, attachment metadata, and plain-text fallback to AI message search

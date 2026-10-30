@@ -14,7 +14,8 @@
     "micha_van_eijk",
     "islamtayeb",
     "janosorcsik",
-    "0xdhrv"
+    "0xdhrv",
+    "oddharsh"
   ],
   "keywords": [
     "2fa",
@@ -68,6 +69,18 @@
       "title": "Send Message",
       "description": "Quickly send a message.",
       "mode": "view",
+      "arguments": [
+        {
+          "name": "text",
+          "type": "text",
+          "placeholder": "Message"
+        },
+        {
+          "name": "to",
+          "type": "text",
+          "placeholder": "To"
+        }
+      ],
       "preferences": [
         {
           "name": "shouldCloseMainWindow",

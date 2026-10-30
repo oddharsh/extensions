@@ -13,13 +13,13 @@ import {
   Toast,
 } from "@raycast/api";
 import { FormValidation, useForm } from "@raycast/utils";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import CreateMessagesQuicklink from "./components/CreateMessagesQuicklink";
 import HardReloadCache from "./components/HardReloadCache";
-import { contactImageSource, getMessagesUrl, sendMessage } from "./helpers";
+import { contactImageSource, fuzzySearch, getMessagesUrl, sendMessage } from "./helpers";
 import { useMessageRecipients } from "./hooks/useMessageRecipients";
-import { recipientTitle } from "./recipient-catalog";
+import { recipientTitle, type Recipient } from "./recipient-catalog";
 
 function createDeeplink(contactId: string, text: string) {
   const protocol = environment.raycastVersion.includes("alpha") ? "raycastinternal://" : "raycast://";
@@ -35,10 +35,31 @@ function contactIcon(imageData: string | null): Image.ImageLike {
 type Values = { text: string; chat: string; closeMainWindow?: boolean };
 type LaunchContext = { contactId: string; text: string };
 
+// Tiers run from strongest to weakest, and the first tier with any match decides.
+function matchRecipients(recipients: Recipient[], query: string): Recipient[] {
+  const target = query.toLowerCase();
+  const name = (recipient: Recipient) => recipient.displayName.toLowerCase();
+  const identifier = (recipient: Recipient) => recipient.chat_identifier.toLowerCase();
+  const tiers: ((recipient: Recipient) => boolean)[] = [
+    (recipient) => name(recipient) === target || identifier(recipient) === target,
+    (recipient) => name(recipient).startsWith(target),
+    (recipient) => name(recipient).includes(target) || identifier(recipient).includes(target),
+    (recipient) => fuzzySearch(recipient.keywords.join(" "), target.split(/\s+/)),
+  ];
+  for (const tier of tiers) {
+    const matches = recipients.filter(tier);
+    if (matches.length > 0) return matches;
+  }
+  return [];
+}
+
 export default function Command({
+  arguments: { text: textArgument = "", to = "" },
   draftValues,
   launchContext,
-}: LaunchProps<{ draftValues: Values; launchContext: LaunchContext }>) {
+}: LaunchProps<{ arguments: Arguments.SendMessage; draftValues: Values; launchContext: LaunchContext }>) {
+  const recipientQuery = to.trim();
+  const [isResolvingRecipient, setIsResolvingRecipient] = useState(Boolean(recipientQuery));
   const { shouldCloseMainWindow } = getPreferenceValues<{ shouldCloseMainWindow?: boolean }>();
   const { recents, contacts, isLoadingRecipients, isRecipientCatalogSettled, permissionView, hardReload } =
     useMessageRecipients();
@@ -78,8 +99,8 @@ export default function Command({
       reset({ text: "" });
     },
     initialValues: {
-      chat: draftValues?.chat ?? launchContext?.contactId ?? "",
-      text: draftValues?.text ?? launchContext?.text ?? "",
+      chat: recipientQuery ? "" : (draftValues?.chat ?? launchContext?.contactId ?? ""),
+      text: textArgument || (draftValues?.text ?? launchContext?.text ?? ""),
     },
     validation: { chat: FormValidation.Required, text: FormValidation.Required },
   });
@@ -95,10 +116,42 @@ export default function Command({
     if (!recipientCatalog.some((candidate) => candidate.id === values.chat)) setValue("chat", "");
   }, [contacts, isRecipientCatalogSettled, recipientCatalog, recents, setValue, values.chat]);
 
+  // Match the `to` argument only once live chats and contacts have finished refreshing.
+  useEffect(() => {
+    if (!isResolvingRecipient || (!recents && !contacts) || !isRecipientCatalogSettled) return;
+    setIsResolvingRecipient(false);
+
+    const matches = matchRecipients(recipientCatalog, recipientQuery);
+    if (matches.length === 1) {
+      setValue("chat", matches[0].id);
+      if (textArgument) handleSubmit({ chat: matches[0].id, text: textArgument });
+      else focus("text");
+      return;
+    }
+    showToast({
+      style: Toast.Style.Failure,
+      title:
+        matches.length > 0
+          ? `${matches.length} chats match "${recipientQuery}"`
+          : `No chat matches "${recipientQuery}"`,
+    });
+  }, [
+    contacts,
+    focus,
+    handleSubmit,
+    isRecipientCatalogSettled,
+    isResolvingRecipient,
+    recents,
+    recipientCatalog,
+    recipientQuery,
+    setValue,
+    textArgument,
+  ]);
+
   if (permissionView) return permissionView;
   return (
     <Form
-      isLoading={isLoadingRecipients}
+      isLoading={isLoadingRecipients || isResolvingRecipient}
       actions={
         <ActionPanel>
           <Action.SubmitForm icon={Icon.SpeechBubble} title="Send Message" onSubmit={handleSubmit} />
