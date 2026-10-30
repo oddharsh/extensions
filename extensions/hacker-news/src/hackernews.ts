@@ -19,9 +19,8 @@ export async function getStories(topic: Topic | null) {
   }
 
   const cachedResponse = cache.get(topic);
-  if (cachedResponse) {
-    const parsed: CacheEntry = JSON.parse(cachedResponse);
-
+  const parsed: CacheEntry | undefined = cachedResponse ? JSON.parse(cachedResponse) : undefined;
+  if (parsed) {
     const elapsed = Date.now() - parsed.timestamp;
     console.log(`${topic} cache age: ${elapsed / 1000} seconds`);
 
@@ -32,8 +31,17 @@ export async function getStories(topic: Topic | null) {
     }
   }
 
-  const feed = await parser.parseURL(`https://hnrss.org/${topic}?count=30`);
-  cache.set(topic, JSON.stringify({ timestamp: Date.now(), items: feed.items }));
+  try {
+    const feed = await parser.parseURL(`https://hnrss.org/${topic}?count=30`);
+    cache.set(topic, JSON.stringify({ timestamp: Date.now(), items: feed.items }));
 
-  return feed.items;
+    return feed.items;
+  } catch (error) {
+    if (!parsed) {
+      throw error;
+    }
+
+    console.log(`Fetch failed for ${topic}, using expired cache`, error);
+    return parsed.items;
+  }
 }
