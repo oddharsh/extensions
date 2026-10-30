@@ -6,7 +6,7 @@ import { getMessagesUrl, getAttachmentType } from "./helpers";
 import { useMessages } from "./hooks/useMessages";
 
 export default function Command() {
-  const { data: messages, isLoading, error } = useMessages();
+  const { data: messages, isLoading, error } = useMessages(undefined, "unread");
 
   const unreadMessages = (messages?.filter((m) => !m.is_read) || []).slice(0, 50);
   const showLoadingIndicator = Boolean(isLoading && unreadMessages.length === 0);

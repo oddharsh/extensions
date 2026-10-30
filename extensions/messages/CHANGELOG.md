@@ -1,5 +1,9 @@
 # Messages Changelog
 
+## [Fix unread count in menu bar] - {PR_MERGE_DATE}
+
+- Fix the menu bar missing unread messages older than the 50 most recent messages
+
 ## [AI Message History and Activity] - 2026-08-31
 
 - Add stable cursor pagination, date and unread filters, attachment metadata, and plain-text fallback to AI message search
