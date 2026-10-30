@@ -1,12 +1,15 @@
-import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
+import { Action, ActionPanel, Icon, Keyboard, List, showToast, Toast } from "@raycast/api";
 import { startCase } from "lodash";
 import { getStories } from "./hackernews";
 import { Topic } from "./types";
 import { useState, useEffect } from "react";
-import { usePromise } from "@raycast/utils";
+import { showFailureToast, usePromise } from "@raycast/utils";
 import Parser from "rss-parser";
+import { execFile } from "node:child_process";
 import { getIcon, getAccessories } from "./utils";
 import { saveToReadwise, hasReadwiseToken, getSavedUrls } from "./readwise";
+
+const PAGE_SHORTCUT_KEYS: Keyboard.KeyEquivalent[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 export default function Command() {
   const [topic, setTopic] = useState<Topic | null>(null);
@@ -39,6 +42,7 @@ export default function Command() {
       searchBarAccessory={
         <List.Dropdown
           tooltip="Select Page"
+          value={topic ?? undefined}
           defaultValue={Topic.FrontPage}
           storeValue
           onChange={(newValue) => setTopic(newValue as Topic)}
@@ -57,6 +61,7 @@ export default function Command() {
           topic={topic}
           savedUrls={savedUrls}
           onSave={handleSaveToReadwise}
+          onTopicChange={setTopic}
         />
       ))}
     </List>
@@ -82,6 +87,7 @@ function StoryListItem(props: {
   topic: Topic | null;
   savedUrls: string[];
   onSave: (url: string) => Promise<void>;
+  onTopicChange: (topic: Topic) => void;
 }) {
   // Check if this item is in the savedUrls array
   const isSaved = props.item.link ? props.savedUrls.includes(props.item.link) : false;
@@ -92,17 +98,35 @@ function StoryListItem(props: {
       title={setTitle(props.item.title || "No Title", props.topic || Topic.FrontPage)}
       subtitle={props.item.creator}
       accessories={getAccessories(props.item, isSaved)}
-      actions={<Actions item={props.item} onSave={props.onSave} />}
+      actions={<Actions item={props.item} onSave={props.onSave} onTopicChange={props.onTopicChange} />}
     />
   );
 }
 
-function Actions(props: { item: Parser.Item; onSave: (url: string) => Promise<void> }) {
+function Actions(props: {
+  item: Parser.Item;
+  onSave: (url: string) => Promise<void>;
+  onTopicChange: (topic: Topic) => void;
+}) {
   return (
     <ActionPanel title={props.item.title}>
       <ActionPanel.Section>
         {props.item.link && <Action.OpenInBrowser url={props.item.link} />}
         {props.item.guid && <Action.OpenInBrowser url={props.item.guid} title="Open Comments in Browser" />}
+        {props.item.link && process.platform === "darwin" && (
+          <Action
+            icon={Icon.Globe}
+            title="Open in Background"
+            onAction={() => openInBackground(props.item.link || "")}
+          />
+        )}
+        {props.item.guid && process.platform === "darwin" && (
+          <Action
+            icon={Icon.Bubble}
+            title="Open Comments in Background"
+            onAction={() => openInBackground(props.item.guid || "")}
+          />
+        )}
       </ActionPanel.Section>
       <ActionPanel.Section>
         {props.item.link && (
@@ -120,6 +144,28 @@ function Actions(props: { item: Parser.Item; onSave: (url: string) => Promise<vo
           />
         )}
       </ActionPanel.Section>
+      <ActionPanel.Section title="Switch Page">
+        {Object.entries(Topic)
+          .slice(0, PAGE_SHORTCUT_KEYS.length)
+          .map(([name, value], index) => (
+            <Action
+              key={value}
+              icon={Icon.List}
+              title={`Show ${startCase(name)}`}
+              shortcut={{ modifiers: ["cmd"], key: PAGE_SHORTCUT_KEYS[index] }}
+              onAction={() => props.onTopicChange(value)}
+            />
+          ))}
+      </ActionPanel.Section>
     </ActionPanel>
   );
+}
+
+// @raycast/api has no way to open a URL without focusing the browser, so call macOS `open -g` directly
+function openInBackground(url: string) {
+  execFile("open", ["-g", url], (error) => {
+    if (error) {
+      showFailureToast(error, { title: "Could not open in background" });
+    }
+  });
 }

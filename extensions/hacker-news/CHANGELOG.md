@@ -1,5 +1,10 @@
 # Hacker News Changelog
 
+## [Open in Background and Page Shortcuts] - {PR_MERGE_DATE}
+
+- Add actions to open the story link or its comments in the background, keeping Raycast open (macOS only)
+- Add `⌘1` to `⌘9` shortcuts to switch between the first 9 pages
+
 ## [Routine Maintenance] - 2025-03-20
 
 - Migrate to `@raycast/api@1.94.0`
