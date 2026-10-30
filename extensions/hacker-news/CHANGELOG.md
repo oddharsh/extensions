@@ -3,7 +3,6 @@
 ## [Show Cached Stories When hnrss.org Is Down] - {PR_MERGE_DATE}
 
 - Show the last loaded stories for a topic when loading from hnrss.org fails, instead of an empty list
-- Show a clearer error toast when hnrss.org returns a server error
 
 ## [Routine Maintenance] - 2025-03-20
 

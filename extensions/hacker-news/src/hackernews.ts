@@ -41,7 +41,7 @@ export async function getStories(topic: Topic | null) {
       throw error;
     }
 
-    console.log(`Fetch failed for ${topic}, using expired cache`, error);
+    console.error(`Error fetching ${topic}, using expired cache:`, error);
     return parsed.items;
   }
 }

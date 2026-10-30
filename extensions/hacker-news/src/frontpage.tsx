@@ -3,7 +3,7 @@ import { startCase } from "lodash";
 import { getStories } from "./hackernews";
 import { Topic } from "./types";
 import { useState, useEffect } from "react";
-import { showFailureToast, usePromise } from "@raycast/utils";
+import { usePromise } from "@raycast/utils";
 import Parser from "rss-parser";
 import { getIcon, getAccessories } from "./utils";
 import { saveToReadwise, hasReadwiseToken, getSavedUrls } from "./readwise";
@@ -11,23 +11,7 @@ import { saveToReadwise, hasReadwiseToken, getSavedUrls } from "./readwise";
 export default function Command() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [savedUrls, setSavedUrls] = useState<string[]>([]);
-  const { data, isLoading, revalidate } = usePromise(getStories, [topic], {
-    execute: !!topic,
-    onError: async (error) => {
-      // rss-parser reports HTTP errors as "Status code <code>"
-      const isOutage = /^Status code 5\d\d$/.test(error.message);
-      await showFailureToast(error, {
-        title: isOutage ? "hnrss.org is down" : "Failed to fetch latest data",
-        primaryAction: {
-          title: "Retry",
-          onAction: (toast) => {
-            toast.hide();
-            revalidate();
-          },
-        },
-      });
-    },
-  });
+  const { data, isLoading } = usePromise(getStories, [topic], { execute: !!topic });
 
   // Load saved URLs from cache when component mounts
   useEffect(() => {
