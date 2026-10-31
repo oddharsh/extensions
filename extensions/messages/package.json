@@ -71,14 +71,14 @@
       "mode": "view",
       "arguments": [
         {
-          "name": "text",
-          "type": "text",
-          "placeholder": "Message"
-        },
-        {
           "name": "to",
           "type": "text",
           "placeholder": "To"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "placeholder": "Message"
         }
       ],
       "preferences": [

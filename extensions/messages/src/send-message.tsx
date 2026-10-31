@@ -36,7 +36,7 @@ type Values = { text: string; chat: string; closeMainWindow?: boolean };
 type LaunchContext = { contactId: string; text: string };
 
 // Tiers run from strongest to weakest, and the first tier with any match decides.
-function matchRecipients(recipients: Recipient[], query: string): Recipient[] {
+function matchRecipients(recipients: Recipient[], query: string): { matches: Recipient[]; isExact: boolean } {
   const target = query.toLowerCase();
   const name = (recipient: Recipient) => recipient.displayName.toLowerCase();
   const identifier = (recipient: Recipient) => recipient.chat_identifier.toLowerCase();
@@ -46,11 +46,11 @@ function matchRecipients(recipients: Recipient[], query: string): Recipient[] {
     (recipient) => name(recipient).includes(target) || identifier(recipient).includes(target),
     (recipient) => fuzzySearch(recipient.keywords.join(" "), target.split(/\s+/)),
   ];
-  for (const tier of tiers) {
+  for (const [index, tier] of tiers.entries()) {
     const matches = recipients.filter(tier);
-    if (matches.length > 0) return matches;
+    if (matches.length > 0) return { matches, isExact: index === 0 };
   }
-  return [];
+  return { matches: [], isExact: false };
 }
 
 export default function Command({
@@ -118,13 +118,14 @@ export default function Command({
 
   // Match the `to` argument only once live chats and contacts have finished refreshing.
   useEffect(() => {
-    if (!isResolvingRecipient || (!recents && !contacts) || !isRecipientCatalogSettled) return;
+    if (!isResolvingRecipient || !isRecipientCatalogSettled) return;
     setIsResolvingRecipient(false);
+    if (values.chat) return;
 
-    const matches = matchRecipients(recipientCatalog, recipientQuery);
+    const { matches, isExact } = matchRecipients(recipientCatalog, recipientQuery);
     if (matches.length === 1) {
       setValue("chat", matches[0].id);
-      if (textArgument) handleSubmit({ chat: matches[0].id, text: textArgument });
+      if (isExact && values.text) handleSubmit({ ...values, chat: matches[0].id });
       else focus("text");
       return;
     }
@@ -136,16 +137,14 @@ export default function Command({
           : `No chat matches "${recipientQuery}"`,
     });
   }, [
-    contacts,
     focus,
     handleSubmit,
     isRecipientCatalogSettled,
     isResolvingRecipient,
-    recents,
     recipientCatalog,
     recipientQuery,
     setValue,
-    textArgument,
+    values,
   ]);
 
   if (permissionView) return permissionView;
