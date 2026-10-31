@@ -40,11 +40,13 @@ function matchRecipients(recipients: Recipient[], query: string): { matches: Rec
   const target = query.toLowerCase();
   const name = (recipient: Recipient) => recipient.displayName.toLowerCase();
   const identifier = (recipient: Recipient) => recipient.chat_identifier.toLowerCase();
+  // Fuzzy terms can each land on a different group participant, so a spaced number matches unrelated groups.
+  const looksLikePhoneNumber = /^[\d\s()+-]+$/.test(query);
   const tiers: ((recipient: Recipient) => boolean)[] = [
     (recipient) => name(recipient) === target || identifier(recipient) === target,
     (recipient) => name(recipient).startsWith(target),
     (recipient) => name(recipient).includes(target) || identifier(recipient).includes(target),
-    (recipient) => fuzzySearch(recipient.keywords.join(" "), target.split(/\s+/)),
+    (recipient) => !looksLikePhoneNumber && fuzzySearch(recipient.keywords.join(" "), target.split(/\s+/)),
   ];
   for (const [index, tier] of tiers.entries()) {
     const matches = recipients.filter(tier);

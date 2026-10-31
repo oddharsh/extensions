@@ -3,7 +3,7 @@
 ## [Send Message Arguments] - {PR_MERGE_DATE}
 
 - Add optional `To` and `Message` arguments to Send Message, so you can send from root search
-- Send right away when `To` exactly matches a chat's or contact's name, or the address shown in the Chat list
+- Send right away when `Message` is set and `To` exactly matches a chat's or contact's name, or the address shown in the Chat list
 - Preselect the chat when `To` loosely matches one chat or contact, and show a toast when several or none match
 
 ## [AI Message History and Activity] - 2026-08-31
