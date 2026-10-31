@@ -31,11 +31,9 @@ export async function getStories(topic: Topic | null) {
     }
   }
 
+  let feed;
   try {
-    const feed = await parser.parseURL(`https://hnrss.org/${topic}?count=30`);
-    cache.set(topic, JSON.stringify({ timestamp: Date.now(), items: feed.items }));
-
-    return feed.items;
+    feed = await parser.parseURL(`https://hnrss.org/${topic}?count=30`);
   } catch (error) {
     if (!parsed) {
       throw error;
@@ -44,4 +42,8 @@ export async function getStories(topic: Topic | null) {
     console.error(`Error fetching ${topic}, using expired cache:`, error);
     return parsed.items;
   }
+
+  cache.set(topic, JSON.stringify({ timestamp: Date.now(), items: feed.items }));
+
+  return feed.items;
 }
