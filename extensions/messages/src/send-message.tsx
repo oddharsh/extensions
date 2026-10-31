@@ -100,7 +100,7 @@ export default function Command({
     },
     initialValues: {
       chat: recipientQuery ? "" : (draftValues?.chat ?? launchContext?.contactId ?? ""),
-      text: textArgument || (draftValues?.text ?? launchContext?.text ?? ""),
+      text: textArgument.trim() ? textArgument : (draftValues?.text ?? launchContext?.text ?? ""),
     },
     validation: { chat: FormValidation.Required, text: FormValidation.Required },
   });
@@ -125,7 +125,7 @@ export default function Command({
     const { matches, isExact } = matchRecipients(recipientCatalog, recipientQuery);
     if (matches.length === 1) {
       setValue("chat", matches[0].id);
-      if (isExact && textArgument) handleSubmit({ ...values, chat: matches[0].id });
+      if (isExact && textArgument.trim()) handleSubmit({ ...values, chat: matches[0].id });
       else focus("text");
       return;
     }
