@@ -123,9 +123,10 @@ export default function Command({
     if (values.chat) return;
 
     const { matches, isExact } = matchRecipients(recipientCatalog, recipientQuery);
-    if (matches.length === 1) {
+    // One person can have an iMessage and an SMS chat on the same address; recents are newest first.
+    if (matches.length > 0 && matches.every((match) => match.chat_identifier === matches[0].chat_identifier)) {
       setValue("chat", matches[0].id);
-      if (isExact && values.text) handleSubmit({ ...values, chat: matches[0].id });
+      if (isExact && textArgument) handleSubmit({ ...values, chat: matches[0].id });
       else focus("text");
       return;
     }
@@ -144,6 +145,7 @@ export default function Command({
     recipientCatalog,
     recipientQuery,
     setValue,
+    textArgument,
     values,
   ]);
 
